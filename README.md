@@ -22,6 +22,25 @@ Build an async Python scraper that:
 - `KH/59286/14`
 - `KH/83498/19`
 
+### Local Setup
+Create and activate a virtual environment before installing dependencies:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e .
+playwright install
+```
+
+### Current Code Structure
+- `src/unum_cambodia_trademark_scraper/main.py`: CLI entrypoint
+- `src/unum_cambodia_trademark_scraper/config.py`: runtime settings and default filing numbers
+- `src/unum_cambodia_trademark_scraper/models.py`: small data models
+- `src/unum_cambodia_trademark_scraper/filenames.py`: output file naming convention
+- `src/unum_cambodia_trademark_scraper/scraper.py`: scraper service bootstrap
+- `src/unum_cambodia_trademark_scraper/logging_utils.py`: logging configuration
+
 ## Español
 
 Repositorio para la prueba tecnica de Unum.bio enfocada en web scraping asincrono.
@@ -43,3 +62,22 @@ Construir un scraper asincrono en Python que:
 - `KH/49633/12`
 - `KH/59286/14`
 - `KH/83498/19`
+
+### Configuracion Local
+Crear y activar un entorno virtual antes de instalar dependencias:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e .
+playwright install
+```
+
+### Estructura Actual del Codigo
+- `src/unum_cambodia_trademark_scraper/main.py`: punto de entrada por CLI
+- `src/unum_cambodia_trademark_scraper/config.py`: configuracion de ejecucion y filing numbers por defecto
+- `src/unum_cambodia_trademark_scraper/models.py`: modelos de datos simples
+- `src/unum_cambodia_trademark_scraper/filenames.py`: convencion de nombres de salida
+- `src/unum_cambodia_trademark_scraper/scraper.py`: base del servicio scraper
+- `src/unum_cambodia_trademark_scraper/logging_utils.py`: configuracion de logs

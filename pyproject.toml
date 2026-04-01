@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unum-cambodia-trademark-scraper"
+version = "0.1.0"
+description = "Async scraper for the Cambodia IP trademark portal"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.28.0",
+  "playwright>=1.54.0",
+  "tenacity>=9.1.0",
+]
+
+[project.scripts]
+unum-scraper = "unum_cambodia_trademark_scraper.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
