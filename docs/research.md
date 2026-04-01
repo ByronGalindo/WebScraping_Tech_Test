@@ -23,8 +23,9 @@ The target portal is a Nuxt-based SPA, but the critical workflow can be reproduc
 - The scraper should use async HTTP for the full execution path because it is faster and simpler
 - Playwright should remain available as a fallback to bootstrap browser cookies if a future request starts requiring browser state
 - This hybrid design satisfies the required stack while minimizing browser usage
+- The final implementation validates response types so the scraper can detect broken HTML or non-image payloads early
 
-## Espanol
+## Español
 
 ### Resumen
 El portal objetivo es una SPA basada en Nuxt, pero el flujo critico se puede reproducir con peticiones HTTP directas.
@@ -47,3 +48,4 @@ El portal objetivo es una SPA basada en Nuxt, pero el flujo critico se puede rep
 - El scraper debe usar HTTP asincrono para todo el flujo normal porque es mas rapido y simple
 - Playwright debe quedar disponible como fallback para obtener cookies de navegador si alguna peticion futura empieza a requerir estado de sesion
 - Este diseno hibrido cumple el stack requerido y minimiza el uso del navegador
+- La implementacion final valida los tipos de respuesta para detectar rapidamente HTML roto o payloads que no sean imagen

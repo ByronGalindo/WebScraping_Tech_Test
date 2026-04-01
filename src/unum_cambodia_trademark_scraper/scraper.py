@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,6 +14,18 @@ from unum_cambodia_trademark_scraper.filenames import build_output_paths
 from unum_cambodia_trademark_scraper.models import FilingTarget, TrademarkSearchResult
 
 logger = logging.getLogger(__name__)
+
+
+class ScraperError(Exception):
+    """Base exception for scraper-specific failures."""
+
+
+class NotFoundError(ScraperError):
+    """Raised when a filing number cannot be resolved."""
+
+
+class InvalidResponseError(ScraperError):
+    """Raised when the site returns an unexpected payload."""
 
 
 class CambodiaTrademarkScraper:
@@ -61,35 +73,42 @@ class CambodiaTrademarkScraper:
 
             logger.info("Processing filing number %s", filing_number)
 
-            search_result = await self._search_by_filing_number(client, filing_number)
-            if search_result is None:
-                logger.error("No result found for filing number %s", filing_number)
-                return
-
-            await self._download_detail_html(
-                client=client,
-                search_result=search_result,
-                destination=output_paths.detail_html,
-            )
-
-            if not search_result.has_logo:
-                logger.warning(
-                    "No trademark image available for filing number %s",
-                    filing_number,
+            try:
+                search_result = await self._search_by_filing_number(client, filing_number)
+                await self._download_detail_html(
+                    client=client,
+                    search_result=search_result,
+                    destination=output_paths.detail_html,
                 )
-                return
 
-            await self._download_detail_image(
-                client=client,
-                search_result=search_result,
-                destination=output_paths.image_jpg,
-            )
+                if not search_result.has_logo:
+                    logger.warning(
+                        "No trademark image available for filing number %s",
+                        filing_number,
+                    )
+                    return
+
+                await self._download_detail_image(
+                    client=client,
+                    search_result=search_result,
+                    destination=output_paths.image_jpg,
+                )
+            except NotFoundError:
+                logger.error("No result found for filing number %s", filing_number)
+            except ScraperError as exc:
+                logger.error(
+                    "Scraper error while processing %s: %s",
+                    filing_number,
+                    exc,
+                )
+            except httpx.HTTPError as exc:
+                logger.error("HTTP error while processing %s: %s", filing_number, exc)
 
     async def _search_by_filing_number(
         self,
         client: httpx.AsyncClient,
         filing_number: str,
-    ) -> TrademarkSearchResult | None:
+    ) -> TrademarkSearchResult:
         payload = self._build_search_payload(filing_number)
         response_json = await self._request_json(
             client=client,
@@ -100,7 +119,7 @@ class CambodiaTrademarkScraper:
 
         rows = response_json.get("data", {}).get("data", [])
         if not rows:
-            return None
+            raise NotFoundError(filing_number)
 
         for row in rows:
             number = row.get("number", "")
@@ -108,19 +127,23 @@ class CambodiaTrademarkScraper:
             if normalized_number == filing_number:
                 return self._build_search_result(row, filing_number)
 
-        return self._build_search_result(rows[0], filing_number)
+        raise NotFoundError(filing_number)
 
     async def _download_detail_html(
         self,
         client: httpx.AsyncClient,
         search_result: TrademarkSearchResult,
-        destination,
+        destination: Path,
     ) -> None:
         response_text = await self._request_text(
             client=client,
             method="GET",
             url=search_result.detail_url,
         )
+        if "__NUXT__" not in response_text:
+            raise InvalidResponseError(
+                f"Detail page for {search_result.filing_number} did not contain Nuxt data."
+            )
         destination.write_text(response_text, encoding="utf-8")
         logger.info("Saved detail HTML for %s to %s", search_result.filing_number, destination)
 
@@ -128,7 +151,7 @@ class CambodiaTrademarkScraper:
         self,
         client: httpx.AsyncClient,
         search_result: TrademarkSearchResult,
-        destination,
+        destination: Path,
     ) -> None:
         try:
             image_bytes = await self._request_bytes(
@@ -143,6 +166,11 @@ class CambodiaTrademarkScraper:
                 exc.response.status_code,
             )
             image_bytes = await self._download_image_with_browser_fallback(search_result)
+
+        if not image_bytes.startswith(b"\xff\xd8\xff"):
+            raise InvalidResponseError(
+                f"Image payload for {search_result.filing_number} is not a JPEG file."
+            )
 
         destination.write_bytes(image_bytes)
         logger.info("Saved image for %s to %s", search_result.filing_number, destination)
@@ -197,6 +225,11 @@ class CambodiaTrademarkScraper:
             with attempt:
                 response = await client.request(method=method, url=url)
                 response.raise_for_status()
+                content_type = response.headers.get("content-type", "")
+                if "text/html" not in content_type:
+                    raise InvalidResponseError(
+                        f"Expected HTML response from {url}, got {content_type!r}."
+                    )
                 return response.text
 
         raise RuntimeError("Retry policy exhausted unexpectedly")
@@ -211,6 +244,11 @@ class CambodiaTrademarkScraper:
             with attempt:
                 response = await client.request(method=method, url=url)
                 response.raise_for_status()
+                content_type = response.headers.get("content-type", "")
+                if not content_type.startswith("image/"):
+                    raise InvalidResponseError(
+                        f"Expected image response from {url}, got {content_type!r}."
+                    )
                 return response.content
 
         raise RuntimeError("Retry policy exhausted unexpectedly")
@@ -263,9 +301,15 @@ class CambodiaTrademarkScraper:
         row: dict[str, Any],
         filing_number: str,
     ) -> TrademarkSearchResult:
+        application_number = row.get("application_number")
+        if not application_number:
+            raise InvalidResponseError(
+                f"Search result for {filing_number} did not include an application number."
+            )
+
         return TrademarkSearchResult(
             filing_number=filing_number,
-            application_number=row["application_number"],
+            application_number=application_number,
             file_type=row.get("file_type", "biblio"),
             title=row.get("title", ""),
             owner=row.get("owner", ""),

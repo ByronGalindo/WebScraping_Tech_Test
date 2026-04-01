@@ -9,6 +9,7 @@ The solution is being developed incrementally so the repository keeps a clean co
 
 The working plan, task breakdown, and time estimates are tracked in `docs/progress.md`.
 The site investigation notes are tracked in `docs/research.md`.
+The final delivery roadmap is tracked in `docs/roadmap.md`.
 
 ### Target Outcome
 Build an async Python scraper that:
@@ -62,6 +63,12 @@ Run a custom filing number list:
 - Retry transient HTTP failures automatically
 - Keep Playwright as a browser-cookie fallback if a future asset download needs session state
 
+### Error Handling
+- If a filing number is not found, the scraper logs the issue and continues
+- If an image is not available, the scraper logs a warning and keeps the HTML result
+- If the site returns an unexpected content type, the scraper treats it as an invalid response
+- Transient HTTP failures are retried automatically before the scraper gives up
+
 ## Español
 
 Repositorio para la prueba tecnica de Unum.bio enfocada en web scraping asincrono.
@@ -71,6 +78,7 @@ La solucion se esta desarrollando de forma incremental para mantener un historia
 
 El plan de trabajo, el desglose de tareas y las estimaciones de tiempo se registran en `docs/progress.md`.
 Las notas de investigacion del sitio se registran en `docs/research.md`.
+El roadmap final de entrega se registra en `docs/roadmap.md`.
 
 ### Resultado Esperado
 Construir un scraper asincrono en Python que:
@@ -123,3 +131,9 @@ Ejecutar una lista personalizada de filing numbers:
 - Descargar la imagen de detalle a traves de la ruta de imagen de detalle
 - Reintentar automaticamente los fallos HTTP transitorios
 - Mantener Playwright como fallback para cookies de navegador si una descarga futura necesita estado de sesion
+
+### Manejo de Errores
+- Si un filing number no existe, el scraper registra el problema y continua
+- Si una imagen no esta disponible, el scraper registra una advertencia y conserva el HTML
+- Si el sitio devuelve un content type inesperado, el scraper lo trata como una respuesta invalida
+- Los fallos HTTP transitorios se reintentan automaticamente antes de abandonar la operacion
