@@ -22,3 +22,29 @@ class OutputPaths:
     detail_html: Path
     image_jpg: Path
 
+
+@dataclass(frozen=True, slots=True)
+class TrademarkSearchResult:
+    """Normalized search data needed for downstream downloads."""
+
+    filing_number: str
+    application_number: str
+    file_type: str
+    title: str
+    owner: str
+    has_logo: bool
+
+    @property
+    def detail_url(self) -> str:
+        return (
+            "https://digitalip.cambodiaip.gov.kh/en/trademark-search/"
+            f"trademark-detail?afnb={self.application_number}&mdftyp={self.file_type}"
+        )
+
+    @property
+    def detail_image_url(self) -> str:
+        return (
+            "https://digitalip.cambodiaip.gov.kh/trademark-detail-logo/"
+            f"{self.application_number}?type=ts_logo_detail_screen"
+        )
+
